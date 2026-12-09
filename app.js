@@ -310,7 +310,7 @@ const tic = () => {
     const k = t.seg ? Math.min(n - 1, Math.floor(pas / 2)) : Math.floor((pas % 4) / 4 * n);
     const cs = vista.querySelectorAll('.anim .cuadro');
     cs.forEach((c, j) => c.classList.toggle('ve', j === k));
-    const paso = $('#paso'); if (paso && t.e.pasos[k]) paso.innerHTML = `<b>${k + 1}.</b> ${t.e.pasos[k]}`;
+    const paso = $('#paso'); const txt = k === n - 1 ? t.e.pasos.slice(k).join(' ') : t.e.pasos[k]; if (paso && txt) paso.innerHTML = `<b>${k + 1}.</b> ${txt}`;
   }
   if (t.tipo === 'trabajo' && !t.seg) { const r = Math.min(t.cant, Math.floor(pas / 4) + 1); if (r !== S.ultRep && pas < t.dur) { S.ultRep = r; if (r <= 10) decir(['cuenta-' + r], true); } }
   // Ejercicios de tiempo: en los últimos 5 segundos la voz cuenta para atrás, al ritmo de un segundero (sin voz: pitidos en los últimos 3)

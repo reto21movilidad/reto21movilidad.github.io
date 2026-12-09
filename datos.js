@@ -20,9 +20,6 @@ window.RETO = {
      "10a-jefferson-cuclilla-inicio"
     ],
     [
-     "10m-jefferson-cuclilla-medio"
-    ],
-    [
      "10b-jefferson-cuclilla-final"
     ]
    ],
@@ -48,10 +45,6 @@ window.RETO = {
    "cuadros": [
     [
      "11a-cuclilla-cielo-inicio"
-    ],
-    [
-     "11a-cuclilla-cielo-inicio",
-     "11b-cuclilla-cielo-final"
     ],
     [
      "11b-cuclilla-cielo-final"
@@ -81,10 +74,6 @@ window.RETO = {
      "12a-giro-espalda-cuclilla-inicio"
     ],
     [
-     "12a-giro-espalda-cuclilla-inicio",
-     "12b-giro-espalda-cuclilla-final"
-    ],
-    [
      "12b-giro-espalda-cuclilla-final"
     ]
    ],
@@ -110,9 +99,6 @@ window.RETO = {
    "cuadros": [
     [
      "13a-apertura-cuclilla-inicio"
-    ],
-    [
-     "13m-apertura-cuclilla-medio"
     ],
     [
      "13b-apertura-cuclilla-final"
@@ -142,9 +128,6 @@ window.RETO = {
      "14a-cuclilla-9090-inicio"
     ],
     [
-     "14m-cuclilla-9090-medio"
-    ],
-    [
      "14b-cuclilla-9090-final"
     ]
    ],
@@ -170,10 +153,6 @@ window.RETO = {
    "cuadros": [
     [
      "15a-estocada-escalon-inicio"
-    ],
-    [
-     "15a-estocada-escalon-inicio",
-     "15b-estocada-escalon-final"
     ],
     [
      "15b-estocada-escalon-final"
@@ -203,9 +182,6 @@ window.RETO = {
      "16a-estocada-giro-inicio"
     ],
     [
-     "16m-estocada-giro-medio"
-    ],
-    [
      "16b-estocada-giro-final"
     ]
    ],
@@ -231,10 +207,6 @@ window.RETO = {
    "cuadros": [
     [
      "17a-sentadilla-brazos-inicio"
-    ],
-    [
-     "17a-sentadilla-brazos-inicio",
-     "17b-sentadilla-brazos-final"
     ],
     [
      "17b-sentadilla-brazos-final"
@@ -264,9 +236,6 @@ window.RETO = {
      "18a-flujo-sentadilla-inicio"
     ],
     [
-     "18b-flujo-sentadilla-final"
-    ],
-    [
      "18c-flujo-sentadilla-enrollar"
     ]
    ],
@@ -292,9 +261,6 @@ window.RETO = {
    "cuadros": [
     [
      "19a-cuclilla-rodilla-inicio"
-    ],
-    [
-     "19m-cuclilla-rodilla-medio"
     ],
     [
      "19b-cuclilla-rodilla-final"
@@ -324,10 +290,6 @@ window.RETO = {
      "20a-estocada-lateral-inicio"
     ],
     [
-     "20a-estocada-lateral-inicio",
-     "20b-estocada-lateral-final"
-    ],
-    [
      "20b-estocada-lateral-final"
     ]
    ],
@@ -353,10 +315,6 @@ window.RETO = {
    "cuadros": [
     [
      "21a-cosaca-inicio"
-    ],
-    [
-     "21a-cosaca-inicio",
-     "21b-cosaca-final"
     ],
     [
      "21b-cosaca-final"
@@ -386,9 +344,6 @@ window.RETO = {
      "22a-cuclilla-giro-brazo-inicio"
     ],
     [
-     "22m-cuclilla-giro-brazo-medio"
-    ],
-    [
      "22b-cuclilla-giro-brazo-final"
     ]
    ],
@@ -414,10 +369,6 @@ window.RETO = {
    "cuadros": [
     [
      "01a-puente-inicio"
-    ],
-    [
-     "01a-puente-inicio",
-     "01b-puente-final"
     ],
     [
      "01b-puente-final"
@@ -447,10 +398,6 @@ window.RETO = {
      "02a-figura4-inicio"
     ],
     [
-     "02a-figura4-inicio",
-     "02b-figura4-final"
-    ],
-    [
      "02b-figura4-final"
     ]
    ],
@@ -476,9 +423,6 @@ window.RETO = {
    "cuadros": [
     [
      "03a-perro-inicio"
-    ],
-    [
-     "03b-perro-final"
     ],
     [
      "03a-perro-inicio"
@@ -508,10 +452,6 @@ window.RETO = {
      "04a-torsion-inicio"
     ],
     [
-     "04a-torsion-inicio",
-     "04b-torsion-final"
-    ],
-    [
      "04b-torsion-final"
     ]
    ],
@@ -537,10 +477,6 @@ window.RETO = {
    "cuadros": [
     [
      "05a-hilo-aguja-inicio"
-    ],
-    [
-     "05a-hilo-aguja-inicio",
-     "05b-hilo-aguja-final"
     ],
     [
      "05b-hilo-aguja-final"
@@ -570,10 +506,6 @@ window.RETO = {
      "06a-cuclilla-apoyo-inicio"
     ],
     [
-     "06a-cuclilla-apoyo-inicio",
-     "06b-cuclilla-apoyo-final"
-    ],
-    [
      "06b-cuclilla-apoyo-final"
     ]
    ],
@@ -599,10 +531,6 @@ window.RETO = {
    "cuadros": [
     [
      "07a-balanceo-cuclilla-inicio"
-    ],
-    [
-     "07a-balanceo-cuclilla-inicio",
-     "07b-balanceo-cuclilla-final"
     ],
     [
      "07b-balanceo-cuclilla-final"
@@ -632,10 +560,6 @@ window.RETO = {
      "08a-estocada-balanceo-inicio"
     ],
     [
-     "08a-estocada-balanceo-inicio",
-     "08b-estocada-balanceo-final"
-    ],
-    [
      "08b-estocada-balanceo-final"
     ]
    ],
@@ -661,10 +585,6 @@ window.RETO = {
    "cuadros": [
     [
      "09a-cuclilla-enrollar-inicio"
-    ],
-    [
-     "09a-cuclilla-enrollar-inicio",
-     "09b-cuclilla-enrollar-final"
     ],
     [
      "09b-cuclilla-enrollar-final"
