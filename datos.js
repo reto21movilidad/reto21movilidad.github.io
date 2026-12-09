@@ -1140,3 +1140,4 @@ window.RETO = {
   }
  ]
 };
+window.RETO_AUDIO = ["comun-bienvenida","comun-cambia-lado","comun-cierre","comun-descanso","comun-otra-vuelta","comun-siguiente","comun-sostene","cuenta-1","cuenta-10","cuenta-2","cuenta-3","cuenta-4","cuenta-5","cuenta-6","cuenta-7","cuenta-8","cuenta-9","dia-01","ej-01","ej-02","ej-03","silencio"];

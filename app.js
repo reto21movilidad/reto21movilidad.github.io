@@ -193,41 +193,70 @@ P.info = () => `<p class="ceja">Guía</p><h1>Cómo usar <em>la app</em></h1>
 
 // ---------- Reproductor de sesiones ----------
 // Arma la lista de tramos (trabajo y descanso) de una sesión
+// Cada tramo lleva "voz": los audios que suenan al empezar (ver guiones-audio.md).
+// "espera": el reloj no corre hasta que termina de hablar (la explicación del ejercicio).
 const tramosEj = (id, unaVuelta) => {
   const e = R.ejercicios[id]; const s = e.serie; const out = [];
   const vueltas = unaVuelta ? 1 : s.vueltas;
   for (let v = 1; v <= vueltas; v++) for (const lado of s.lado ? ['izquierdo', 'derecho'] : [null]) {
-    if (out.length && !unaVuelta) out.push({ tipo: 'descanso', dur: 15, sig: e.nombre });
-    out.push({ tipo: 'trabajo', id, e, v, vueltas, lado, seg: s.seg, cant: s.cant, dur: s.seg ? s.cant : s.cant * 4 });
+    if (out.length && !unaVuelta) out.push({ tipo: 'descanso', dur: 15, sig: e.nombre, voz: ['comun-descanso'] });
+    const primero = !out.length;
+    const voz = primero ? ['ej-' + id] : [lado === 'derecho' ? 'comun-cambia-lado' : 'comun-otra-vuelta'];
+    if (s.seg) voz.push('comun-sostene');
+    out.push({ tipo: 'trabajo', id, e, v, vueltas, lado, seg: s.seg, cant: s.cant, dur: s.seg ? s.cant : s.cant * 4, voz, espera: true });
   }
   return out;
 };
 const armarSesion = k => {
-  if (k === 'calentar') return { titulo: 'Calentamiento', tramos: R.calentamiento.map(p => ({ tipo: 'trabajo', foto: p.img, nombre: p.titulo, texto: p.texto, seg: true, cant: 30, dur: 30, v: 1, vueltas: 1 })) };
+  if (k === 'calentar') return { titulo: 'Calentamiento', intro: ['calor-intro'],
+    tramos: R.calentamiento.map((p, i) => ({ tipo: 'trabajo', foto: p.img, nombre: p.titulo, texto: p.texto, seg: true, cant: 30, dur: 30, v: 1, vueltas: 1, voz: ['calor-' + (i + 1)], espera: true })) };
   if (k[0] === 'i') {
-    const s = R.integradoras[+k[1] - 1]; const t = [];
+    const n = +k[1]; const s = R.integradoras[n - 1]; const t = [];
     for (let v = 1; v <= 3; v++) {
-      if (v > 1) t.push({ tipo: 'descanso', dur: 20, sig: 'Vuelta ' + v });
-      s.pasos.forEach(p => t.push({ tipo: 'trabajo', foto: p.img, nombre: 'Vuelta ' + v + ' de 3', texto: p.texto, seg: true, cant: 10, dur: 10, v, vueltas: 3 }));
+      if (v > 1) t.push({ tipo: 'descanso', dur: 20, sig: 'Vuelta ' + v, voz: ['comun-descanso', 'comun-vuelta-' + v] });
+      s.pasos.forEach((p, j) => t.push({ tipo: 'trabajo', foto: p.img, nombre: 'Vuelta ' + v + ' de 3', texto: p.texto, seg: true, cant: 10, dur: 10, v, vueltas: 3, voz: ['integ-' + n + '-' + (j + 1)], espera: true }));
     }
-    return { titulo: 'Sesión integradora', tramos: t, clave: k };
+    return { titulo: 'Sesión integradora', intro: ['integ-' + n + '-intro'], tramos: t, clave: k, cierre: 'comun-cierre-integradora' };
   }
   const d = R.dias[+k - 1]; let t = [];
   d.ejs.forEach((id, i) => {
-    if (i > 0) t.push({ tipo: 'descanso', dur: d.d === 20 ? 5 : 20, sig: R.ejercicios[id].nombre, nuevo: true });
+    if (i > 0) t.push({ tipo: 'descanso', dur: d.d === 20 ? 5 : 20, sig: R.ejercicios[id].nombre, nuevo: true, voz: d.d === 20 ? ['comun-siguiente'] : ['comun-descanso', 'comun-siguiente'] });
     t = t.concat(tramosEj(id, d.d === 20));
   });
-  return { titulo: 'Día ' + d.d, tramos: t, clave: k };
+  return { titulo: 'Día ' + d.d, intro: ['comun-bienvenida', 'dia-' + String(d.d).padStart(2, '0')], tramos: t, clave: k,
+    cierre: DIA_PRUEBA[d.d] ? 'comun-cierre-pruebas' : 'comun-cierre' };
 };
 
 let S = null; // sesión en curso
 let wake = null;
 const bip = (f = 880, ms = 120) => { try { const c = bip.c || (bip.c = new (window.AudioContext || window.webkitAudioContext)());
   const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = .08; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + ms / 1000); } catch (e) {} };
-// Voz: cuando estén los audios de ElevenLabs, van en audio/ con estos nombres (ej-01.mp3, comun-descanso.mp3...)
-const hablar = clave => { if (!E.voz || !window.RETO_AUDIO || !RETO_AUDIO.includes(clave)) return; new Audio('audio/' + clave + '.mp3').play().catch(() => {}); };
+// ---------- Voz guía: una cola de audios que suenan uno detrás del otro ----------
+// Los mp3 están en audio/ y su lista en window.RETO_AUDIO (la arma armar-app.js).
+const voz = new Audio(); let cola = []; let hablando = false;
+const hay = c => E.voz && Array.isArray(window.RETO_AUDIO) && RETO_AUDIO.includes(c);
+const sonar = () => {
+  if (!cola.length) { hablando = false; return; }
+  hablando = true; voz.src = 'audio/' + cola.shift() + '.mp3';
+  voz.play().catch(() => { cola = []; hablando = false; });
+};
+voz.addEventListener('ended', sonar);
+voz.addEventListener('error', sonar);
+// agregar = true: se suma al final de lo que ya está sonando; si no, corta y arranca de nuevo
+const decir = (lista = [], agregar = false) => {
+  const ok = lista.filter(hay);
+  if (!agregar) { cola = []; voz.pause(); hablando = false; }
+  cola.push(...ok);
+  if (!hablando) sonar();
+};
+const callar = () => { cola = []; voz.pause(); hablando = false; };
+// iPhone solo deja sonar audio después de un toque: el primer toque "destraba" el reproductor
+document.addEventListener('pointerdown', function destrabar() {
+  if (window.RETO_AUDIO && RETO_AUDIO.includes('silencio') && !hablando) { voz.src = 'audio/silencio.mp3'; voz.play().catch(() => {}); }
+  document.removeEventListener('pointerdown', destrabar);
+});
 
-const pintarTramo = () => {
+const pintarTramo = (agregar = false) => {
   const t = S.tramos[S.i];
   const barra = `<div class="barra">${S.tramos.filter(x => x.tipo === 'trabajo').map((x, j) => `<i class="${j < S.tramos.slice(0, S.i).filter(y => y.tipo === 'trabajo').length ? 'ok' : ''}"></i>`).join('')}</div>`;
   const arriba = `<div class="arriba"><span class="chico" style="color:#b9b2ab">${S.titulo}</span><button class="cerrar" data-salir>×</button></div>`;
@@ -235,7 +264,7 @@ const pintarTramo = () => {
     vista.innerHTML = `<div class="sesion">${barra}${arriba}<div class="descanso"><p class="ceja">Descansá</p><h2>Respirá <em>hondo</em></h2>
       <div class="circ" id="circ"><span id="seg">${t.dur}</span></div><p class="chico" style="color:#b9b2ab">${t.nuevo ? 'Sigue' : 'Otra vez'}: <b style="color:#fff">${t.sig}</b></p></div>
       <div class="controles"><button class="redondo" data-ant>‹</button><button class="btn" data-sig>Saltear descanso</button><span></span></div></div>`;
-    hablar('comun-descanso');
+    S.espera = false; decir(t.voz, agregar);
     return;
   }
   const e = t.e;
@@ -248,12 +277,14 @@ const pintarTramo = () => {
       <div class="info-serie">${t.seg ? `<b>${t.cant} segundos</b><br>Sostené y respirá` : `<b>${t.cant} repeticiones</b><br>Una cada 4 segundos, lento`}</div></div>
     ${e ? `<div class="facil"><b>Más fácil:</b> ${e.facil}</div>` : ''}
     <div class="controles"><button class="redondo" data-ant>‹</button><button class="btn" data-pausa>${S.pausa ? '▶ Seguir' : 'Pausa'}</button><button class="redondo" data-sig>›</button></div></div>`;
-  hablar(e ? 'ej-' + e.id : 'comun-sigue');
+  S.espera = !!t.espera && E.voz; S.ultRep = 0; decir(t.voz, agregar);
 };
 
 const tic = () => {
   if (!S || S.pausa) return;
-  const t = S.tramos[S.i]; S.ms += 250;
+  const t = S.tramos[S.i];
+  if (S.espera) { if (hablando) return; S.espera = false; }
+  S.ms += 250;
   const pas = S.ms / 1000; const resta = Math.max(0, Math.ceil(t.dur - pas));
   const circ = $('#circ'), seg = $('#seg');
   if (circ) circ.style.setProperty('--p', Math.min(100, pas / t.dur * 100));
@@ -266,13 +297,19 @@ const tic = () => {
     cs.forEach((c, j) => c.classList.toggle('ve', j === k));
     const paso = $('#paso'); if (paso && t.e.pasos[k]) paso.innerHTML = `<b>${k + 1}.</b> ${t.e.pasos[k]}`;
   }
-  if (t.tipo === 'trabajo' && t.seg && resta <= 3 && resta > 0 && S.ms % 1000 === 0) bip(660, 90);
-  if (pas >= t.dur) { bip(990, 180); if (navigator.vibrate) navigator.vibrate(120); siguiente(); }
+  if (t.tipo === 'trabajo' && !t.seg) { const r = Math.min(t.cant, Math.floor(pas / 4) + 1); if (r !== S.ultRep && pas < t.dur) { S.ultRep = r; if (r <= 10) decir(['cuenta-' + r], true); } }
+  // Ejercicios de tiempo: en los últimos 5 segundos la voz cuenta para atrás, al ritmo de un segundero (sin voz: pitidos en los últimos 3)
+  if (t.tipo === 'trabajo' && t.seg && resta > 0 && S.ms % 1000 === 0) {
+    if (hay('cuenta-' + resta) && resta <= 5 && t.dur > 5) decir(['cuenta-' + resta]);
+    else if (resta <= 3 && !hay('cuenta-' + resta)) bip(660, 90);
+  }
+  if (pas >= t.dur) { bip(990, 180); if (navigator.vibrate) navigator.vibrate(120); siguiente(true); }
 };
-const siguiente = () => { S.i++; S.ms = 0; if (S.i >= S.tramos.length) return terminar(); pintarTramo(); };
+// automatico = true cuando el tramo terminó solo: lo que está sonando no se corta
+const siguiente = (automatico = false) => { S.i++; S.ms = 0; if (S.i >= S.tramos.length) return terminar(); pintarTramo(automatico); };
 const anterior = () => { S.i = Math.max(0, S.i - 1); S.ms = 0; pintarTramo(); };
 const terminar = () => {
-  const k = S.clave; const t = S.titulo; S = null; soltarPantalla();
+  const k = S.clave; const t = S.titulo; const cierre = S.cierre; S = null; soltarPantalla();
   if (k) { E.hechos[k] = true; guardar(); }
   const d = k && /^\d+$/.test(k) ? +k : null;
   vista.innerHTML = `<div class="sesion fin"><p class="ceja">${t} · terminado</p><div class="gran">¡Listo!</div>
@@ -283,19 +320,19 @@ const terminar = () => {
     <div style="margin-top:auto;padding-top:26px">
       ${d && DIA_PRUEBA[d] ? `<a class="btn" href="#prueba/${d}">Repetir mis 3 pruebas</a><div class="sep" style="height:10px"></div>` : ''}
       <a class="btn ${d && DIA_PRUEBA[d] ? 'claro' : ''}" href="#hoy">Volver al inicio</a></div></div>`;
-  hablar('comun-cierre');
+  if (cierre) decir([cierre], true);
 };
 const tomarPantalla = async () => { try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} };
 const soltarPantalla = () => { try { wake && wake.release(); } catch (e) {} wake = null; };
 setInterval(tic, 250);
 
-P.sesion = k => { S = { ...armarSesion(String(k)), i: 0, ms: 0, pausa: false }; tomarPantalla(); hablar('comun-bienvenida'); pintarTramo(); return null; };
+P.sesion = k => { S = { ...armarSesion(String(k)), i: 0, ms: 0, pausa: false }; tomarPantalla(); decir(S.intro || []); pintarTramo(true); return null; };
 P.calentar = () => P.sesion('calentar');
 
 // ---------- Navegación ----------
 const ir = () => {
   const [ruta, arg] = (location.hash.slice(1) || 'hoy').split('/');
-  if (S && ruta !== 'sesion') { S = null; soltarPantalla(); }
+  if (S && ruta !== 'sesion' && ruta !== 'calentar') { S = null; soltarPantalla(); callar(); }
   document.body.classList.toggle('en-sesion', ruta === 'sesion' || ruta === 'calentar');
   const f = P[ruta] || P.hoy;
   const html = f(arg && /^\d+$/.test(arg) ? +arg : arg);
@@ -308,9 +345,9 @@ addEventListener('hashchange', ir);
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.marcar) { const n = b.dataset.marcar; E.hechos[n] = !E.hechos[n]; guardar(); ir(); }
-  if ('sig' in b.dataset) siguiente();
+  if ('sig' in b.dataset) siguiente(false);
   if ('ant' in b.dataset) anterior();
-  if ('pausa' in b.dataset) { S.pausa = !S.pausa; b.textContent = S.pausa ? '▶ Seguir' : 'Pausa'; }
+  if ('pausa' in b.dataset) { S.pausa = !S.pausa; b.textContent = S.pausa ? '▶ Seguir' : 'Pausa'; if (S.pausa) voz.pause(); else if (hablando) voz.play().catch(() => {}); }
   if ('salir' in b.dataset) { if (confirm('¿Salir de la sesión? No se marca como hecha.')) location.hash = '#hoy'; }
   if (b.dataset.sens) { E.sensacion[b.dataset.sens] = +b.dataset.v; guardar(); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('ve', x === b)); }
   if (b.dataset.finPrueba != null) { const n = b.dataset.finPrueba; if (n === '0') E.hechos['0'] = true; guardar(); location.hash = n === '0' ? '#hoy' : '#progreso'; }
