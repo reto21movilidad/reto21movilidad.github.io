@@ -207,7 +207,8 @@ const tramosEj = (id, unaVuelta) => {
   }
   return out;
 };
-const armarSesion = k => {
+const armarSesion = k => { const x = armarSesion0(k); x.tramos.unshift({ tipo: 'intro', voz: x.intro || [] }); return x; };
+const armarSesion0 = k => {
   if (k === 'calentar') return { titulo: 'Calentamiento', intro: ['calor-intro'],
     tramos: R.calentamiento.map((p, i) => ({ tipo: 'trabajo', foto: p.img, nombre: p.titulo, texto: p.texto, seg: true, cant: 30, dur: 30, v: 1, vueltas: 1, voz: ['calor-' + (i + 1)], espera: true })) };
   if (k[0] === 'i') {
@@ -260,6 +261,19 @@ const pintarTramo = (agregar = false) => {
   const t = S.tramos[S.i];
   const barra = `<div class="barra">${S.tramos.filter(x => x.tipo === 'trabajo').map((x, j) => `<i class="${j < S.tramos.slice(0, S.i).filter(y => y.tipo === 'trabajo').length ? 'ok' : ''}"></i>`).join('')}</div>`;
   const arriba = `<div class="arriba"><span class="chico" style="color:#b9b2ab">${S.titulo}</span><button class="cerrar" data-salir>×</button></div>`;
+  if (t.tipo === 'intro') {
+    const fotos = S.clave && /^\d+$/.test(S.clave) ? R.dias[+S.clave - 1].ejs.map(id => R.ejercicios[id].cuadros[0][0])
+      : S.tramos.filter(x => x.tipo === 'trabajo').slice(0, 3).map(x => x.e ? x.e.cuadros[0][0] : x.foto);
+    const d = S.clave && /^\d+$/.test(S.clave) ? R.dias[+S.clave - 1] : null;
+    vista.innerHTML = `<div class="sesion">${arriba}
+      <p class="ceja" style="margin-top:8px">${S.titulo}${d ? ' de 21' : ''}</p>
+      <h1 style="color:#fff">${d ? acento(d.titulo) : S.titulo}</h1>${d ? `<p class="sub" style="color:#c9c2bb">${d.sub}</p>` : ''}
+      <div class="quietas">${fotos.map(f => `<div><img src="${img(f)}" alt=""></div>`).join('')}</div>
+      <p class="chico" style="color:#b9b2ab;text-align:center;margin-top:18px">Escuchá la introducción y, cuando estés en posición, tocá <b style="color:#fff">Comenzar ahora</b>.</p>
+      <div class="controles" style="grid-template-columns:1fr"><button class="btn" data-comenzar>▶ Comenzar ahora</button></div></div>`;
+    S.espera = false; decir(t.voz);
+    return;
+  }
   if (t.tipo === 'descanso') {
     vista.innerHTML = `<div class="sesion">${barra}${arriba}<div class="descanso"><p class="ceja">Descansá</p><h2>Respirá <em>hondo</em></h2>
       <div class="circ" id="circ"><span id="seg">${t.dur}</span></div><p class="chico" style="color:#b9b2ab">${t.nuevo ? 'Sigue' : 'Otra vez'}: <b style="color:#fff">${t.sig}</b></p></div>
@@ -283,6 +297,7 @@ const pintarTramo = (agregar = false) => {
 const tic = () => {
   if (!S || S.pausa) return;
   const t = S.tramos[S.i];
+  if (t.tipo === 'intro') return;
   if (S.espera) { if (hablando) return; S.espera = false; }
   S.ms += 250;
   const pas = S.ms / 1000; const resta = Math.max(0, Math.ceil(t.dur - pas));
@@ -326,7 +341,7 @@ const tomarPantalla = async () => { try { wake = await navigator.wakeLock.reques
 const soltarPantalla = () => { try { wake && wake.release(); } catch (e) {} wake = null; };
 setInterval(tic, 250);
 
-P.sesion = k => { S = { ...armarSesion(String(k)), i: 0, ms: 0, pausa: false }; tomarPantalla(); decir(S.intro || []); pintarTramo(true); return null; };
+P.sesion = k => { S = { ...armarSesion(String(k)), i: 0, ms: 0, pausa: false }; tomarPantalla(); pintarTramo(); return null; };
 P.calentar = () => P.sesion('calentar');
 
 // ---------- Navegación ----------
@@ -346,6 +361,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.marcar) { const n = b.dataset.marcar; E.hechos[n] = !E.hechos[n]; guardar(); ir(); }
   if ('sig' in b.dataset) siguiente(false);
+  if ('comenzar' in b.dataset) { callar(); siguiente(false); }
   if ('ant' in b.dataset) anterior();
   if ('pausa' in b.dataset) { S.pausa = !S.pausa; b.textContent = S.pausa ? '▶ Seguir' : 'Pausa'; if (S.pausa) voz.pause(); else if (hablando) voz.play().catch(() => {}); }
   if ('salir' in b.dataset) { if (confirm('¿Salir de la sesión? No se marca como hecha.')) location.hash = '#hoy'; }
