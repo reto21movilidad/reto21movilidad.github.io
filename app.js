@@ -234,23 +234,25 @@ const bip = (f = 880, ms = 120) => { try { const c = bip.c || (bip.c = new (wind
   const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = .08; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + ms / 1000); } catch (e) {} };
 // ---------- Voz guía: una cola de audios que suenan uno detrás del otro ----------
 // Los mp3 están en audio/ y su lista en window.RETO_AUDIO (la arma armar-app.js).
-const voz = new Audio(); let cola = []; let hablando = false;
+const voz = new Audio(); let cola = []; let hablando = false; let turno = 0;
 const hay = c => E.voz && Array.isArray(window.RETO_AUDIO) && RETO_AUDIO.includes(c);
 const sonar = () => {
   if (!cola.length) { hablando = false; return; }
   hablando = true; voz.src = 'audio/' + cola.shift() + '.mp3';
-  voz.play().catch(() => { cola = []; hablando = false; });
+  // Si se corta un audio que todavía estaba cargando, ese aviso tardío no tiene que vaciar la cola nueva
+  const mio = ++turno;
+  voz.play().catch(() => { if (mio !== turno) return; cola = []; hablando = false; });
 };
 voz.addEventListener('ended', sonar);
 voz.addEventListener('error', sonar);
 // agregar = true: se suma al final de lo que ya está sonando; si no, corta y arranca de nuevo
 const decir = (lista = [], agregar = false) => {
   const ok = lista.filter(hay);
-  if (!agregar) { cola = []; voz.pause(); hablando = false; }
+  if (!agregar) callar();
   cola.push(...ok);
   if (!hablando) sonar();
 };
-const callar = () => { cola = []; voz.pause(); hablando = false; };
+const callar = () => { turno++; cola = []; voz.pause(); hablando = false; };
 // iPhone solo deja sonar audio después de un toque: el primer toque "destraba" el reproductor
 document.addEventListener('pointerdown', function destrabar() {
   if (window.RETO_AUDIO && RETO_AUDIO.includes('silencio') && !hablando) { voz.src = 'audio/silencio.mp3'; voz.play().catch(() => {}); }
@@ -269,7 +271,7 @@ const pintarTramo = (agregar = false) => {
       <p class="ceja" style="margin-top:8px">${S.titulo}${d ? ' de 21' : ''}</p>
       <h1 style="color:#fff">${d ? acento(d.titulo) : S.titulo}</h1>${d ? `<p class="sub" style="color:#c9c2bb">${d.sub}</p>` : ''}
       <div class="quietas">${fotos.map(f => `<div><img src="${img(f)}" alt=""></div>`).join('')}</div>
-      <p class="chico" style="color:#b9b2ab;text-align:center;margin-top:18px">Escuchá la introducción y, cuando estés en posición, tocá <b style="color:#fff">Comenzar ahora</b>.</p>
+      <p class="chico" style="color:#b9b2ab;text-align:center;margin-top:18px">Escuchá la introducción y, cuando estés en posición, tocá <b style="color:#fff">Comenzar ahora</b>.</p>${E.voz ? '' : '<button class="btn claro" data-voz style="margin-top:12px">🔇 La voz está apagada: tocá para prenderla</button>'}
       <div class="controles" style="grid-template-columns:1fr"><button class="btn" data-comenzar>▶ Comenzar ahora</button></div></div>`;
     S.espera = false; decir(t.voz);
     return;
@@ -376,6 +378,13 @@ const anotar = ev => {
 document.addEventListener('input', anotar);
 document.addEventListener('change', anotar);
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const sw = navigator.serviceWorker;
+  const habia = !!sw.controller;
+  // Versión nueva: se recarga sola, salvo en medio de una sesión
+  sw.addEventListener('controllerchange', () => { if (habia && !S) location.reload(); });
+  sw.register('sw.js');
+  sw.ready.then(r => r.active && r.active.postMessage('guardar-audios')); // quedan en el celular para usar sin internet
+}
 ir();
 })();
